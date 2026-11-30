@@ -1,0 +1,25 @@
+name: 每日集中调度
+
+# 北京时间早 8:00 = UTC 0:00。多个任务集中一个时段跑完即销毁，统一推送一次。
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 执行任务并汇总推送
+        env:
+          FTYS_TOKEN: ${{ secrets.FTYS_TOKEN }}
+          FTYS_OPENID: ${{ secrets.FTYS_OPENID }}
+        run: python runner.py
