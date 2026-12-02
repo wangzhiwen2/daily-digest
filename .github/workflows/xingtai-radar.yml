@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: '0 12 * * 1-5'
   workflow_dispatch:
+    inputs:
+      force_run:
+        description: '强制运行（跳过交易日判断，用于手动验证）'
+        required: false
+        default: 'false'
 
 jobs:
   xingtai:
@@ -22,4 +27,5 @@ jobs:
         env:
           FTYS_TOKEN: ${{ secrets.FTYS_TOKEN }}
           FTYS_OPENID: ${{ secrets.FTYS_OPENID }}
+          FORCE_RUN: ${{ github.event.inputs.force_run }}
         run: python runner.py
