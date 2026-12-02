@@ -9,6 +9,7 @@
 自包含：内置精简 MCP 客户端，不依赖仓库外的任何文件。
 """
 import json
+import os
 import sys
 import urllib.request
 import urllib.error
@@ -154,6 +155,9 @@ def enrich_levels(items, template_id):
 # ---------- 主逻辑 ----------
 def main():
     trading, reason = is_trading_day()
+    _force = os.environ.get("FORCE_RUN", "").strip().lower()
+    if _force in ("1", "true", "yes"):   # 手动验证用，跳过交易日判断
+        trading, reason = True, "FORCE_RUN 手动验证"
     now = datetime.now(TZ_CN)
     if not trading:
         print(json.dumps({"skip": True, "title": "形态雷达",
@@ -203,9 +207,10 @@ def main():
     header = f"形态雷达 · {scan_date} · A股/日线/120BAR/Top5"
     body = [header, ""] + lines + [
         "",
-        "规则：止损按ATR(3%-8%)，止盈取120日前高，盈亏比<2:1 直接判无进场位。",
-        "标注「远期」的前高在90个交易日前，套牢盘久、短期难达，其RR需打折看。",
-        "均为技术测算，非买卖信号，请自行决策，不构成投资建议。",
+        "出场规则(趋势跟随)：初始止损=1R(结构位/ATR,3%-8%)，破位即走；",
+        "盈利后改用吊灯止损(22日高点-3ATR,只上不下)跟踪，跌破离场，让利润奔跑。",
+        "震荡模板用箱体目标；M头为风险提示不给进场位。",
+        "不设固定止盈、不承诺胜率与期望值(需自行判断)。技术测算，非投资建议。",
     ]
     print(json.dumps({
         "skip": False,
