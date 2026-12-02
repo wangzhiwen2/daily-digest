@@ -1,0 +1,25 @@
+name: 交易日形态雷达
+
+# 北京时间 20:00 = UTC 12:00，周一到周五触发；非交易日由任务内部判断后跳过推送。
+on:
+  schedule:
+    - cron: '0 12 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  xingtai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 形态筛选并推送微信
+        env:
+          FTYS_TOKEN: ${{ secrets.FTYS_TOKEN }}
+          FTYS_OPENID: ${{ secrets.FTYS_OPENID }}
+        run: python runner.py
