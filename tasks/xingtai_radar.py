@@ -126,6 +126,31 @@ class McpClient:
         return _extract(msg)
 
 
+# ---------- 技术参考位 ----------
+try:
+    from price_levels import levels_for
+except ImportError:
+    levels_for = None
+
+
+def enrich_levels(items, template_id):
+    """给候选标的附加技术参考位（并发拉K线，控制并发）。"""
+    if not levels_for or not items:
+        return items
+    from concurrent.futures import ThreadPoolExecutor
+
+    def work(it):
+        code = it.get("symbol_code") or ""
+        try:
+            it["levels"] = levels_for(code, template_id)
+        except Exception:
+            it["levels"] = ""
+        return it
+
+    with ThreadPoolExecutor(max_workers=5) as ex:
+        return list(ex.map(work, items))
+
+
 # ---------- 主逻辑 ----------
 def main():
     trading, reason = is_trading_day()
@@ -153,6 +178,8 @@ def main():
             if not items:
                 lines.append(f"【{label}】暂无候选")
                 continue
+            template_id = data.get("radar_template_id") or data.get("template_id") or ""
+            items = enrich_levels(items, template_id)
             rows = []
             for i, it in enumerate(items, 1):
                 name = it.get("symbol_name") or ""
@@ -162,8 +189,13 @@ def main():
                     score_s = f"{float(score):.1f}"
                 except (TypeError, ValueError):
                     score_s = "-"
-                rows.append(f"{i}. {name} {code} {score_s}分")
-            lines.append(f"【{label}】" + " | ".join(rows))
+                lv = it.get("levels") or ""
+                row = f"{i}. {name} {code} {score_s}分"
+                if lv:
+                    row += f"\n   {lv}"
+                rows.append(row)
+            lines.append(f"【{label}】")
+            lines.extend(rows)
         except Exception as e:
             lines.append(f"【{label}】⚠️ {str(e)[:60]}")
 
@@ -171,7 +203,8 @@ def main():
     header = f"形态雷达 · {scan_date} · A股/日线/120BAR/Top5"
     body = [header, ""] + lines + [
         "",
-        "形态相似度研究，非买卖信号，不构成投资建议。",
+        "进场/止盈/止损为日K技术结构测算参考位（止损按ATR波动3%-8%），",
+        "非买卖信号，不保证有效，请自行决策，不构成投资建议。",
     ]
     print(json.dumps({
         "skip": False,
