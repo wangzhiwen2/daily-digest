@@ -11,7 +11,9 @@ except Exception as e:
     sys.exit(0)
 
 if data.get("skip"):
-    print("SKIP: 无信号或非交易日，本次不推送")
+    print("SKIP: 本次不推送（无信号 / 非交易日）")
+    for ln in data.get("lines", []):
+        print("  ", ln)
     sys.exit(0)
 
 if not token:
