@@ -1,0 +1,24 @@
+name: ETF入场信号监控
+
+# 北京时间 15:05 = UTC 7:05，周一到周五（收盘后确认日线信号）
+# 无信号时任务输出 skip=true，push_signal.py 不推送，避免每日打扰
+on:
+  schedule:
+    - cron: '5 7 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 扫描四个ETF入场信号并推送
+        env:
+          FTYS_TOKEN: ${{ secrets.FTYS_TOKEN }}
+        run: |
+          python tasks/etf_signal.py | python push_signal.py
